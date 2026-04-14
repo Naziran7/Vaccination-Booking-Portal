@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}My Appointments – VacciBook{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-header {
+    background: linear-gradient(135deg, #0d9488, #0891b2);
+    color: #fff;
+    padding: 3rem 0 2.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .search-card {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(13,148,136,.12);
+    padding: 2rem;
+  }
+  .appt-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(13,148,136,.10);
+    border-left: 4px solid var(--teal);
+    padding: 1.5rem;
+    transition: transform .2s;
+  }
+  .appt-card:hover { transform: translateY(-3px); }
+  .appt-card.cancelled { border-left-color: #ef4444; opacity: .75; }
+  .badge-status-confirmed {
+    background: #dcfce7; color: #16a34a;
+    border-radius: 100px; padding: .25rem .8rem;
+    font-weight: 700; font-size: .8rem;
+  }
+  .badge-status-cancelled {
+    background: #fee2e2; color: #dc2626;
+    border-radius: 100px; padding: .25rem .8rem;
+    font-weight: 700; font-size: .8rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="container text-center">
+    <h1 class="fw-bold mb-1" style="font-family:'Playfair Display',serif;">
+      <i class="bi bi-clipboard2-pulse"></i> My Appointments
+    </h1>
+    <p class="mb-0" style="opacity:.9;">Enter your phone number to view your bookings</p>
+  </div>
+</div>
+
+<div class="container pb-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+
+      <!-- Search Form -->
+      <div class="search-card mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-search"></i> Find Your Appointments</h5>
+        <form method="POST" action="{{ url_for('my_appointments') }}">
+          <div class="input-group">
+            <span class="input-group-text" style="border-radius:10px 0 0 10px; background:var(--teal-light);">
+              <i class="bi bi-telephone" style="color:var(--teal);"></i>
+            </span>
+            <input type="tel" name="phone" class="form-control"
+                   placeholder="Enter your 10-digit phone number"
+                   value="{{ phone }}"
+                   pattern="[0-9]{10}"
+                   style="border-radius:0;"
+                   required>
+            <button type="submit" class="btn btn-teal" style="border-radius:0 10px 10px 0;">
+              <i class="bi bi-search"></i> Search
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Results -->
+      {% if searched %}
+        {% if found %}
+          <p class="text-muted mb-3 fw-bold">Found {{ found|length }} appointment(s) for {{ phone }}</p>
+
+          {% for appt in found %}
+          <div class="appt-card mb-3 {{ 'cancelled' if appt.status == 'Cancelled' else '' }}">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div>
+                <h6 class="fw-bold mb-1">{{ appt.vaccine }} · Dose {{ appt.dose }}</h6>
+                <p class="mb-1 text-muted" style="font-size:.9rem;">
+                  <i class="bi bi-calendar3"></i> {{ appt.date }}
+                  &nbsp;&nbsp;
+                  <i class="bi bi-clock"></i> {{ appt.time }}
+                </p>
+                <p class="mb-0 text-muted" style="font-size:.85rem;">
+                  Booking ID: <strong>#{{ appt.id }}</strong>
+                  &nbsp;·&nbsp;
+                  Booked on: {{ appt.booked_at }}
+                </p>
+              </div>
+              <div class="text-end">
+                {% if appt.status == 'Confirmed' %}
+                  <span class="badge-status-confirmed">✔ Confirmed</span>
+                  <div class="mt-2">
+                    <form method="POST" action="{{ url_for('cancel', appt_id=appt.id) }}"
+                          onsubmit="return confirm('Are you sure you want to cancel this appointment?')">
+                      <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius:8px;">
+                        <i class="bi bi-x-circle"></i> Cancel
+                      </button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="badge-status-cancelled">✖ Cancelled</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+
+        {% else %}
+          <!-- Not found -->
+          <div class="text-center py-5">
+            <div style="font-size:4rem;">🔍</div>
+            <h5 class="fw-bold mt-3">No appointments found</h5>
+            <p class="text-muted">No bookings were found for <strong>{{ phone }}</strong>.</p>
+            <a href="{{ url_for('book') }}" class="btn btn-teal mt-2">
+              <i class="bi bi-plus-circle"></i> Book Now
+            </a>
+          </div>
+        {% endif %}
+      {% else %}
+        <!-- Empty state before search -->
+        <div class="text-center py-5">
+          <div style="font-size:4rem;">💉</div>
+          <h5 class="fw-bold mt-3">Enter your phone number above</h5>
+          <p class="text-muted">We'll show all appointments linked to your number.</p>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}

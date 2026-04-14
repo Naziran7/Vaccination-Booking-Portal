@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard – VacciBook{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-header {
+    background: linear-gradient(135deg, #1e293b, #334155);
+    color: #fff;
+    padding: 3rem 0 2.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .stat-card {
+    border-radius: 16px;
+    padding: 1.5rem;
+    color: #fff;
+    font-weight: 700;
+  }
+  .stat-card .num { font-size: 2.5rem; font-weight: 900; line-height: 1; }
+  .stat-card .lbl { font-size: .9rem; opacity: .85; }
+  .bg-teal    { background: linear-gradient(135deg, #0d9488, #0891b2); }
+  .bg-green   { background: linear-gradient(135deg, #16a34a, #15803d); }
+  .bg-red     { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+  .admin-table th {
+    background: var(--teal);
+    color: #fff;
+    font-weight: 700;
+    border: none;
+    font-size: .85rem;
+  }
+  .admin-table td { font-size: .88rem; vertical-align: middle; }
+  .admin-table tbody tr:hover { background: var(--teal-light); }
+  .badge-c { background:#dcfce7; color:#16a34a; border-radius:100px; padding:.2rem .7rem; font-weight:700; font-size:.8rem; }
+  .badge-x { background:#fee2e2; color:#dc2626; border-radius:100px; padding:.2rem .7rem; font-weight:700; font-size:.8rem; }
+  .filter-bar { background:#fff; border-radius:14px; padding:1.2rem 1.5rem; box-shadow:0 2px 12px rgba(0,0,0,.06); margin-bottom:1.5rem; }
+  .table-card { background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 4px 20px rgba(13,148,136,.10); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div class="container">
+    <h1 class="fw-bold mb-1" style="font-family:'Playfair Display',serif;">
+      <i class="bi bi-shield-lock"></i> Admin Dashboard
+    </h1>
+    <p class="mb-0" style="opacity:.8;">Manage all vaccination appointments</p>
+  </div>
+</div>
+
+<div class="container pb-5">
+
+  <!-- ── Stats ── -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="stat-card bg-teal">
+        <div class="num">{{ total }}</div>
+        <div class="lbl"><i class="bi bi-calendar-check"></i> Total Appointments</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="stat-card bg-green">
+        <div class="num">{{ confirmed }}</div>
+        <div class="lbl"><i class="bi bi-check-circle"></i> Confirmed</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="stat-card bg-red">
+        <div class="num">{{ cancelled }}</div>
+        <div class="lbl"><i class="bi bi-x-circle"></i> Cancelled</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Filter bar ── -->
+  <div class="filter-bar d-flex align-items-center gap-3 flex-wrap">
+    <input type="text" id="searchInput" class="form-control w-auto flex-grow-1"
+           placeholder="🔍 Search by name, vaccine, phone..."
+           style="border-radius:10px; border:1.5px solid var(--border);"
+           oninput="filterTable()">
+    <select id="statusFilter" class="form-select w-auto" style="border-radius:10px;" onchange="filterTable()">
+      <option value="">All Statuses</option>
+      <option value="Confirmed">✔ Confirmed</option>
+      <option value="Cancelled">✖ Cancelled</option>
+    </select>
+    <span class="text-muted" id="resultCount" style="white-space:nowrap; font-weight:600;"></span>
+  </div>
+
+  <!-- ── Table ── -->
+  {% if appointments %}
+  <div class="table-card">
+    <div class="table-responsive">
+      <table class="table admin-table table-hover mb-0" id="adminTable">
+        <thead>
+          <tr>
+            <th>#ID</th>
+            <th>Patient</th>
+            <th>Age</th>
+            <th>Phone</th>
+            <th>Vaccine</th>
+            <th>Dose</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th>Booked At</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          {% for appt in appointments %}
+          <tr>
+            <td><strong>#{{ appt.id }}</strong></td>
+            <td>{{ appt.name }}</td>
+            <td>{{ appt.age }}</td>
+            <td>{{ appt.phone }}</td>
+            <td>{{ appt.vaccine }}</td>
+            <td>Dose {{ appt.dose }}</td>
+            <td>{{ appt.date }}</td>
+            <td>{{ appt.time }}</td>
+            <td>
+              {% if appt.status == 'Confirmed' %}
+                <span class="badge-c">✔ Confirmed</span>
+              {% else %}
+                <span class="badge-x">✖ Cancelled</span>
+              {% endif %}
+            </td>
+            <td style="font-size:.8rem; color:var(--muted);">{{ appt.booked_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="text-center py-5">
+    <div style="font-size:4rem;">📋</div>
+    <h5 class="fw-bold mt-3">No appointments yet</h5>
+    <p class="text-muted">Appointments will appear here once users start booking.</p>
+    <a href="{{ url_for('book') }}" class="btn btn-teal">
+      <i class="bi bi-plus-circle"></i> Book Test Appointment
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // ── Live search + status filter ──
+  function filterTable() {
+    const query  = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value.toLowerCase();
+    const rows   = document.querySelectorAll('#tableBody tr');
+    let   count  = 0;
+
+    rows.forEach(row => {
+      const text   = row.textContent.toLowerCase();
+      const matchQ = text.includes(query);
+      const matchS = !status || text.includes(status);
+      const show   = matchQ && matchS;
+      row.style.display = show ? '' : 'none';
+      if (show) count++;
+    });
+
+    const total = rows.length;
+    document.getElementById('resultCount').textContent =
+      count === total ? `${total} records` : `${count} of ${total} records`;
+  }
+
+  // init count
+  filterTable();
+</script>
+{% endblock %}

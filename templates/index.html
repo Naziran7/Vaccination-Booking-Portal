@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}VacciBook – Your Trusted Vaccination Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Hero ── */
+  .hero {
+    background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);
+    color: #fff;
+    padding: 90px 0 80px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='20'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .hero p { font-size: 1.15rem; opacity: .9; }
+  .hero-badge {
+    display: inline-block;
+    background: rgba(255,255,255,.2);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 100px;
+    padding: .3rem 1rem;
+    font-size: .85rem;
+    margin-bottom: 1rem;
+  }
+
+  /* ── Stat cards ── */
+  .stat-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 1.8rem;
+    text-align: center;
+    box-shadow: 0 4px 24px rgba(13,148,136,.12);
+    border-top: 4px solid var(--teal);
+    transition: transform .2s;
+  }
+  .stat-card:hover { transform: translateY(-4px); }
+  .stat-card .number {
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: var(--teal);
+    line-height: 1;
+  }
+  .stat-card .label { color: var(--muted); font-weight: 600; margin-top: .3rem; }
+
+  /* ── Vaccine cards ── */
+  .vaccine-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 1.4rem;
+    border-left: 4px solid var(--teal);
+    box-shadow: 0 2px 12px rgba(13,148,136,.08);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .vaccine-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(13,148,136,.15);
+  }
+  .vaccine-card .badge-doses {
+    background: var(--teal-light);
+    color: var(--teal);
+    font-size: .75rem;
+    font-weight: 700;
+    padding: .3rem .7rem;
+    border-radius: 100px;
+  }
+
+  /* ── Steps ── */
+  .step-circle {
+    width: 56px; height: 56px;
+    background: var(--teal);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 900;
+    margin: 0 auto 1rem;
+    box-shadow: 0 4px 16px rgba(13,148,136,.3);
+  }
+
+  /* ── CTA Banner ── */
+  .cta-banner {
+    background: linear-gradient(135deg, #f59e0b, #f97316);
+    color: #fff;
+    border-radius: 20px;
+    padding: 3rem 2rem;
+    text-align: center;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="container position-relative">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <div class="hero-badge">🛡️ Trusted Vaccination Platform</div>
+        <h1>Book Your Vaccine<br>Appointment Easily</h1>
+        <p class="mt-3 mb-4">
+          Fast, simple, and secure. Schedule your vaccination in under 2 minutes
+          and protect yourself and your loved ones today.
+        </p>
+        <a href="{{ url_for('book') }}" class="btn btn-light btn-lg fw-bold me-3" style="border-radius:12px; color:var(--teal);">
+          <i class="bi bi-calendar-check"></i> Book Now
+        </a>
+        <a href="{{ url_for('my_appointments') }}" class="btn btn-outline-light btn-lg fw-bold" style="border-radius:12px;">
+          <i class="bi bi-search"></i> My Appointments
+        </a>
+      </div>
+      <div class="col-lg-5 text-center d-none d-lg-block" style="font-size:10rem; opacity:.85; line-height:1;">
+        💉
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Stats ── -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="stat-card">
+          <div class="number">{{ stats.total_appointments }}</div>
+          <div class="label"><i class="bi bi-calendar2-check"></i> Appointments Booked</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card">
+          <div class="number">{{ stats.vaccines_available }}</div>
+          <div class="label"><i class="bi bi-shield-plus"></i> Vaccines Available</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-card">
+          <div class="number">{{ stats.slots_daily }}</div>
+          <div class="label"><i class="bi bi-clock"></i> Daily Time Slots</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── How it Works ── -->
+<section class="py-5" style="background:#fff;">
+  <div class="container">
+    <h2 class="section-title text-center mb-2">How It Works</h2>
+    <p class="text-center text-muted mb-5">Book your appointment in 3 simple steps</p>
+    <div class="row g-4 text-center">
+      <div class="col-md-4">
+        <div class="step-circle">1</div>
+        <h5 class="fw-bold">Choose Vaccine</h5>
+        <p class="text-muted">Select from our list of available vaccines suited for your needs.</p>
+      </div>
+      <div class="col-md-4">
+        <div class="step-circle">2</div>
+        <h5 class="fw-bold">Pick Date & Time</h5>
+        <p class="text-muted">Choose a convenient date and available time slot for your visit.</p>
+      </div>
+      <div class="col-md-4">
+        <div class="step-circle">3</div>
+        <h5 class="fw-bold">Get Confirmed</h5>
+        <p class="text-muted">Receive your booking confirmation instantly with all details.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Available Vaccines ── -->
+<section class="py-5">
+  <div class="container">
+    <h2 class="section-title text-center mb-2">Available Vaccines</h2>
+    <p class="text-center text-muted mb-5">We offer a wide range of vaccines for all age groups</p>
+    <div class="row g-3">
+      {% set icons = ['🦠','🧬','🩺','💊','🔬','🧪'] %}
+      {% for v in [
+        {"name":"COVID-19 (Covishield)", "doses":2, "gap":"84 days between doses"},
+        {"name":"COVID-19 (Covaxin)",    "doses":2, "gap":"28 days between doses"},
+        {"name":"Hepatitis B",           "doses":3, "gap":"30 days between doses"},
+        {"name":"Influenza (Flu Shot)",  "doses":1, "gap":"Single dose yearly"},
+        {"name":"MMR (Measles-Mumps-Rubella)","doses":2, "gap":"28 days between doses"},
+        {"name":"Typhoid",               "doses":1, "gap":"Single dose"},
+      ] %}
+      <div class="col-md-6 col-lg-4">
+        <div class="vaccine-card h-100">
+          <div class="d-flex align-items-center mb-2">
+            <span style="font-size:1.8rem; margin-right:.7rem;">{{ icons[loop.index0] }}</span>
+            <h6 class="fw-bold mb-0">{{ v.name }}</h6>
+          </div>
+          <p class="text-muted mb-2" style="font-size:.85rem;">{{ v.gap }}</p>
+          <span class="badge-doses">{{ v.doses }} dose{% if v.doses > 1 %}s{% endif %}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="text-center mt-5">
+      <a href="{{ url_for('book') }}" class="btn btn-teal btn-lg">
+        <i class="bi bi-calendar-plus"></i> Book Your Appointment
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA Banner ── -->
+<section class="py-5">
+  <div class="container">
+    <div class="cta-banner">
+      <h2 class="fw-bold mb-2" style="font-family:'Playfair Display',serif;">Ready to Get Vaccinated?</h2>
+      <p class="mb-4" style="opacity:.92;">
+        Join thousands of people who have already booked their appointments. Stay safe, stay protected.
+      </p>
+      <a href="{{ url_for('book') }}" class="btn btn-light btn-lg fw-bold" style="border-radius:12px; color:#f97316;">
+        <i class="bi bi-arrow-right-circle"></i> Book Appointment Now
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

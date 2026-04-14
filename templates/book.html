@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment – VacciBook{% endblock %}
+
+{% block extra_css %}
+<style>
+  .form-card {
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(13,148,136,.12);
+    padding: 2.5rem;
+  }
+  .form-label { font-weight: 700; color: var(--text); }
+  .form-control, .form-select {
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    padding: .65rem 1rem;
+    font-family: 'Nunito', sans-serif;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .form-control:focus, .form-select:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(13,148,136,.15);
+  }
+  .vaccine-option {
+    cursor: pointer;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    transition: border-color .2s, background .2s;
+  }
+  .vaccine-option:hover { border-color: var(--teal); background: var(--teal-light); }
+  .vaccine-option.selected { border-color: var(--teal); background: var(--teal-light); }
+  .slot-btn {
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: .4rem .8rem;
+    font-size: .85rem;
+    font-weight: 700;
+    cursor: pointer;
+    background: #fff;
+    transition: all .2s;
+  }
+  .slot-btn:hover { border-color: var(--teal); background: var(--teal-light); color: var(--teal); }
+  .slot-btn.selected { border-color: var(--teal); background: var(--teal); color: #fff; }
+  .page-header {
+    background: linear-gradient(135deg, #0d9488, #0891b2);
+    color: #fff;
+    padding: 3rem 0 2.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .step-indicator {
+    display: flex;
+    gap: .5rem;
+    justify-content: center;
+    margin-bottom: 2rem;
+  }
+  .step-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.4);
+  }
+  .step-dot.active { background: #fff; width: 24px; border-radius: 5px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+  <div class="container text-center">
+    <h1 class="fw-bold mb-1" style="font-family:'Playfair Display',serif;">
+      <i class="bi bi-calendar-plus"></i> Book Your Appointment
+    </h1>
+    <p class="mb-0" style="opacity:.9;">Fill in your details to schedule a vaccination slot</p>
+  </div>
+</div>
+
+<div class="container pb-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="form-card">
+
+        <form method="POST" action="{{ url_for('book') }}" id="bookingForm">
+
+          <!-- ─ Section 1: Personal Info ─ -->
+          <h5 class="fw-bold mb-4" style="color:var(--teal); border-bottom:2px solid var(--teal-light); padding-bottom:.6rem;">
+            <i class="bi bi-person-circle"></i> Personal Information
+          </h5>
+
+          <div class="row g-3 mb-4">
+            <!-- Full Name -->
+            <div class="col-md-6">
+              <label class="form-label">Full Name <span class="text-danger">*</span></label>
+              <input type="text" name="name" class="form-control"
+                     placeholder="e.g. Priya Sharma" required>
+            </div>
+            <!-- Age -->
+            <div class="col-md-3">
+              <label class="form-label">Age <span class="text-danger">*</span></label>
+              <input type="number" name="age" class="form-control"
+                     placeholder="25" min="1" max="120" required>
+            </div>
+            <!-- Gender -->
+            <div class="col-md-3">
+              <label class="form-label">Gender</label>
+              <select name="gender" class="form-select">
+                <option value="">Select</option>
+                <option>Male</option>
+                <option>Female</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <!-- Phone -->
+            <div class="col-md-6">
+              <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text" style="border-radius:10px 0 0 10px;">📱</span>
+                <input type="tel" name="phone" class="form-control"
+                       placeholder="10-digit mobile number" pattern="[0-9]{10}"
+                       style="border-radius:0 10px 10px 0;" required>
+              </div>
+            </div>
+            <!-- Email -->
+            <div class="col-md-6">
+              <label class="form-label">Email Address</label>
+              <div class="input-group">
+                <span class="input-group-text" style="border-radius:10px 0 0 10px;">✉️</span>
+                <input type="email" name="email" class="form-control"
+                       placeholder="optional"
+                       style="border-radius:0 10px 10px 0;">
+              </div>
+            </div>
+          </div>
+
+          <!-- ─ Section 2: Vaccine Selection ─ -->
+          <h5 class="fw-bold mb-4" style="color:var(--teal); border-bottom:2px solid var(--teal-light); padding-bottom:.6rem;">
+            <i class="bi bi-shield-plus"></i> Select Vaccine
+          </h5>
+
+          <!-- Hidden input holds selected vaccine_id -->
+          <input type="hidden" name="vaccine_id" id="vaccine_id_input" required>
+
+          <div class="row g-2 mb-3" id="vaccineGrid">
+            {% set icons = ['🦠','🧬','🩺','💊','🔬','🧪'] %}
+            {% for v in vaccines %}
+            <div class="col-md-6">
+              <div class="vaccine-option" onclick="selectVaccine({{ v.id }}, this)">
+                <div class="d-flex align-items-center">
+                  <span style="font-size:1.5rem; margin-right:.6rem;">{{ icons[loop.index0] }}</span>
+                  <div>
+                    <div class="fw-bold" style="font-size:.95rem;">{{ v.name }}</div>
+                    <small class="text-muted">
+                      {{ v.doses }} dose{% if v.doses > 1 %}s{% endif %}
+                      {% if v.gap_days > 0 %} · {{ v.gap_days }}-day gap{% endif %}
+                    </small>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Dose number (shown for multi-dose vaccines) -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label">Dose Number</label>
+              <select name="dose_number" class="form-select" id="doseSelect">
+                <option value="1">1st Dose</option>
+                <option value="2">2nd Dose</option>
+                <option value="3">3rd Dose</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ─ Section 3: Date & Time ─ -->
+          <h5 class="fw-bold mb-4" style="color:var(--teal); border-bottom:2px solid var(--teal-light); padding-bottom:.6rem;">
+            <i class="bi bi-calendar3"></i> Choose Date & Time
+          </h5>
+
+          <div class="row g-3 mb-4">
+            <!-- Date -->
+            <div class="col-md-5">
+              <label class="form-label">Appointment Date <span class="text-danger">*</span></label>
+              <input type="date" name="appt_date" id="apptDate" class="form-control" required>
+            </div>
+          </div>
+
+          <!-- Time Slots -->
+          <label class="form-label">Select Time Slot <span class="text-danger">*</span></label>
+          <input type="hidden" name="time_slot" id="time_slot_input" required>
+
+          <div class="d-flex flex-wrap gap-2 mb-4" id="slotContainer">
+            {% for slot in time_slots %}
+            <button type="button" class="slot-btn" onclick="selectSlot('{{ slot }}', this)">
+              {{ slot }}
+            </button>
+            {% endfor %}
+          </div>
+
+          <!-- ─ Submit ─ -->
+          <div class="d-flex gap-3 mt-2">
+            <button type="submit" class="btn btn-teal btn-lg flex-grow-1" id="submitBtn">
+              <i class="bi bi-check-circle"></i> Confirm Booking
+            </button>
+            <a href="{{ url_for('home') }}" class="btn btn-outline-secondary btn-lg" style="border-radius:12px;">
+              Cancel
+            </a>
+          </div>
+
+        </form>
+      </div><!-- /form-card -->
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // ── Set minimum date to today ──
+  const apptDate = document.getElementById('apptDate');
+  const today = new Date().toISOString().split('T')[0];
+  apptDate.setAttribute('min', today);
+
+  // ── Vaccine selection ──
+  function selectVaccine(id, el) {
+    // Remove selected from all
+    document.querySelectorAll('.vaccine-option').forEach(e => e.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('vaccine_id_input').value = id;
+  }
+
+  // ── Time slot selection ──
+  function selectSlot(slot, el) {
+    document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('time_slot_input').value = slot;
+  }
+
+  // ── Form validation before submit ──
+  document.getElementById('bookingForm').addEventListener('submit', function(e) {
+    const vaccineId = document.getElementById('vaccine_id_input').value;
+    const timeSlot  = document.getElementById('time_slot_input').value;
+
+    if (!vaccineId) {
+      e.preventDefault();
+      alert('Please select a vaccine!');
+      return;
+    }
+    if (!timeSlot) {
+      e.preventDefault();
+      alert('Please select a time slot!');
+      return;
+    }
+  });
+</script>
+{% endblock %}
